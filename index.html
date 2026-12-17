@@ -1,0 +1,108 @@
+<!doctype html>
+<html data-offline="4af10da14912" lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff0d2">
+<title>החוברת של מסי: חשבון ואותיות לגיל 4 עד 7</title>
+<meta name="description" content="חוברת עבודה מדברת לילדים: חשבון ואותיות, בקול רגוע ובלי לחץ. בלי הרשמה ובלי פרסומות.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="החוברת של מסי: חשבון ואותיות לגיל 4 עד 7">
+<meta property="og:description" content="חוברת עבודה מדברת לילדים, בקול רגוע ובלי לחץ. בלי הרשמה ובלי פרסומות.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="canonical" href="https://book.messylunch.com/">
+<meta property="og:url" content="https://book.messylunch.com/">
+<meta property="og:image" content="https://book.messylunch.com/icon-512.png">
+<link rel="stylesheet" href="v-d9c698eca2/styles.css">
+<link rel="modulepreload" href="v-d9c698eca2/src/config.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/install.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/lines.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/main.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/narration.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/pictures.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/progress.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/questions.js">
+<link rel="modulepreload" href="v-d9c698eca2/src/sound.js">
+<script type="module" src="v-d9c698eca2/src/main.js"></script>
+</head>
+<body>
+<main>
+  <section id="start" class="screen">
+    <h1>החוברת של מסי</h1>
+    <div class="messy" data-messy></div>
+    <button id="go" class="big go" type="button">מתחילים</button>
+    <noscript>המשחק צריך JavaScript כדי לעבוד.</noscript>
+  </section>
+
+  <section id="choose" class="screen" hidden>
+    <h2>במה נשחק היום?</h2>
+    <div class="subjects">
+      <button class="subject math" type="button" data-subject="math"><span class="cover" aria-hidden="true" dir="ltr">1 2 3</span>חשבון</button>
+      <button class="subject letters" type="button" data-subject="letters"><span class="cover" aria-hidden="true">א ב ג</span>אותיות</button>
+    </div>
+    <div class="row">
+      <button id="openBook" class="big small" type="button"><span data-icon="book"></span>החוברת שלי</button>
+      <button id="grown" class="grown" type="button" aria-describedby="grownHow"><span data-icon="grown"></span><span>להורים</span></button>
+    </div>
+    <p id="grownHow" class="note" role="status"></p>
+  </section>
+
+  <section id="page" class="screen" hidden>
+    <header>
+      <button class="round" type="button" data-home aria-label="חזרה לבחירה"><span data-icon="home"></span></button>
+      <ol id="dots" aria-hidden="true"></ol>
+      <button id="again" class="round" type="button" aria-label="להשמיע שוב"><span data-icon="speaker"></span></button>
+    </header>
+    <h2 id="prompt" aria-live="polite"></h2>
+    <div id="stage"></div>
+  </section>
+
+  <section id="done" class="screen" hidden>
+    <h2>סיימתם דף שלם!</h2>
+    <div id="sticker" class="sticker new"></div>
+    <div class="row">
+      <button id="more" class="big go" type="button">עוד דף</button>
+      <button class="big small" type="button" data-home>לבחירה</button>
+    </div>
+  </section>
+
+  <section id="book" class="screen" hidden>
+    <header>
+      <button class="round" type="button" data-home aria-label="חזרה לבחירה"><span data-icon="home"></span></button>
+      <h2>החוברת שלי</h2>
+      <span class="round ghost"></span>
+    </header>
+    <ul id="stickers"></ul>
+  </section>
+
+  <section id="parents" class="screen" hidden>
+    <header>
+      <button class="round" type="button" data-home aria-label="חזרה לבחירה"><span data-icon="home"></span></button>
+      <h2>להורים</h2>
+      <span class="round ghost"></span>
+    </header>
+    <div class="paper">
+      <fieldset><legend>רמה בחשבון</legend><div class="levels" data-levels="math"></div></fieldset>
+      <fieldset><legend>רמה באותיות</legend><div class="levels" data-levels="letters"></div></fieldset>
+      <p class="note">הרמה עולה לבד, אחרי שני דפים טובים ברצף.</p>
+      <label>קול <input id="voice" type="range" min="0" max="1" step="0.1"></label>
+      <label>מוזיקה <input id="music" type="range" min="0" max="1" step="0.1"></label>
+      <button id="install" class="plain" type="button" hidden>התקנה על המכשיר</button>
+      <p id="installHow" role="status"></p>
+      <h3>פרטיות</h3>
+      <p>אין הרשמה, פרסומות או מעקב. הרמה, המדבקות וההגדרות נשמרות רק במכשיר הזה. <a href="privacy.html">מדיניות הפרטיות</a></p>
+      <button id="erase" class="plain" type="button">מחיקת ההתקדמות והמדבקות</button>
+      <h3>קרדיטים</h3>
+      <p>הקול נוצר בבינה מלאכותית, במודל VoxCPM2 של OpenBMB (רישיון Apache 2.0). הוא לא קול של אדם אמיתי. הציורים והמוזיקה נעשו במיוחד למשחק.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
