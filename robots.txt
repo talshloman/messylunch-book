@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://book.messylunch.com/sitemap.xml
