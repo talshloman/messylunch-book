@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-offline="57c6aaa9e814" lang="he" dir="rtl">
+<html data-offline="2ba568dc1e96" lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
@@ -19,19 +19,20 @@
 <link rel="canonical" href="https://book.messylunch.com/">
 <meta property="og:url" content="https://book.messylunch.com/">
 <meta property="og:image" content="https://book.messylunch.com/icon-512.png">
-<link rel="stylesheet" href="v-e07dfca7be/styles.css">
-<link rel="modulepreload" href="v-e07dfca7be/src/boards.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/config.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/install.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/lines.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/main.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/maze.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/narration.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/pictures.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/progress.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/questions.js">
-<link rel="modulepreload" href="v-e07dfca7be/src/sound.js">
-<script type="module" src="v-e07dfca7be/src/main.js"></script>
+<link rel="stylesheet" href="v-ef9e24c057/styles.css">
+<link rel="modulepreload" href="v-ef9e24c057/src/boards.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/config.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/install.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/lesson.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/lines.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/main.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/maze.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/narration.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/pictures.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/progress.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/questions.js">
+<link rel="modulepreload" href="v-ef9e24c057/src/sound.js">
+<script type="module" src="v-ef9e24c057/src/main.js"></script>
 </head>
 <body>
 <main>
@@ -61,16 +62,47 @@
     <header>
       <button class="round" type="button" data-home aria-label="חזרה לבחירה"><span data-icon="home"></span></button>
       <ol id="dots" aria-hidden="true"></ol>
-      <button id="again" class="round" type="button" aria-label="להשמיע שוב"><span data-icon="speaker"></span></button>
+      <div class="tools">
+        <button id="lessonAgain" class="round" type="button" aria-label="לראות את השיעור" hidden><span data-icon="lesson"></span></button>
+        <button id="again" class="round" type="button" aria-label="להשמיע שוב"><span data-icon="speaker"></span></button>
+      </div>
     </header>
     <h2 id="prompt" aria-live="polite"></h2>
     <div id="stage"></div>
   </section>
 
+  <section id="ops" class="screen" hidden>
+    <header>
+      <button class="round" type="button" data-home aria-label="חזרה לבחירה"><span data-icon="home"></span></button>
+      <h2>מה נעשה היום?</h2>
+      <button id="opsAgain" class="round" type="button" aria-label="להשמיע שוב"><span data-icon="speaker"></span></button>
+    </header>
+    <div class="opsChoice">
+      <button class="op" type="button" data-ops="+"><b dir="ltr">+</b>חיבור</button>
+      <button class="op" type="button" data-ops="-"><b dir="ltr">−</b>חיסור</button>
+      <button class="op" type="button" data-ops="±"><b dir="ltr">+ −</b>שניהם</button>
+    </div>
+  </section>
+
+  <section id="lesson" class="screen" hidden>
+    <header>
+      <button class="round" type="button" data-home aria-label="חזרה לבחירה"><span data-icon="home"></span></button>
+      <h2 id="lessonTitle"></h2>
+      <button id="lessonReplay" class="round" type="button" aria-label="לראות שוב מההתחלה"><span data-icon="replay"></span></button>
+    </header>
+    <p id="lessonSays" class="says" aria-live="polite"></p>
+    <div id="lessonStage"></div>
+    <button id="lessonNext" class="big go" type="button" hidden>ממשיכים</button>
+  </section>
+
   <section id="done" class="screen" hidden>
     <h2>סיימתם דף שלם!</h2>
     <div id="sticker" class="sticker new"></div>
-    <div class="row">
+    <div id="offer" class="row" hidden>
+      <button id="offerYes" class="big go" type="button"><span data-icon="lesson"></span>כן, ללמוד</button>
+      <button id="offerLater" class="big small" type="button">אחר כך</button>
+    </div>
+    <div id="doneRow" class="row">
       <button id="more" class="big go" type="button">עוד דף</button>
       <button class="big small" type="button" data-home>לבחירה</button>
     </div>
@@ -92,11 +124,12 @@
       <span class="round ghost"></span>
     </header>
     <div class="paper">
-      <fieldset><legend>רמה בחשבון</legend><div class="levels" data-levels="math"></div></fieldset>
-      <fieldset><legend>רמה באותיות</legend><div class="levels" data-levels="letters"></div></fieldset>
-      <fieldset><legend>רמה במבוכים</legend><div class="levels" data-levels="mazes"></div></fieldset>
-      <fieldset><legend>רמה בפאזלים</legend><div class="levels" data-levels="puzzles"></div></fieldset>
-      <p class="note">הרמה עולה לבד אחרי כל דף טוב, ויורדת בשקט אחרי שני דפים קשים.</p>
+      <p>כדאי לבחור לילד רמה שמתאימה לו, כדי שלא יתחיל ממשהו קל מדי או קשה מדי. אחר כך הרמה עולה לבד אחרי כל דף טוב, ויורדת בשקט אחרי שני דפים קשים.</p>
+      <fieldset><legend>רמה בחשבון</legend><div class="levels" data-levels="math"></div><p class="levelNote" data-note="math"></p></fieldset>
+      <fieldset><legend>רמה באותיות</legend><div class="levels" data-levels="letters"></div><p class="levelNote" data-note="letters"></p></fieldset>
+      <fieldset><legend>רמה במבוכים</legend><div class="levels" data-levels="mazes"></div><p class="levelNote" data-note="mazes"></p></fieldset>
+      <fieldset><legend>רמה בפאזלים</legend><div class="levels" data-levels="puzzles"></div><p class="levelNote" data-note="puzzles"></p></fieldset>
+      <fieldset><legend>שיעורים בחשבון</legend><div class="row start" id="lessonList"></div></fieldset>
       <label>קול <input id="voice" type="range" min="0" max="1" step="0.1"></label>
       <label>מוזיקה <input id="music" type="range" min="0" max="1" step="0.1"></label>
       <button id="install" class="plain" type="button" hidden>התקנה על המכשיר</button>
