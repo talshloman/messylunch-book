@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-offline="4f9b71a9331b" lang="he" dir="rtl">
+<html data-offline="7c0d90d21075" lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
@@ -19,20 +19,20 @@
 <link rel="canonical" href="https://book.messylunch.com/">
 <meta property="og:url" content="https://book.messylunch.com/">
 <meta property="og:image" content="https://book.messylunch.com/icon-512.png">
-<link rel="stylesheet" href="v-2e2715314f/styles.css">
-<link rel="modulepreload" href="v-2e2715314f/src/boards.js">
-<link rel="modulepreload" href="v-2e2715314f/src/config.js">
-<link rel="modulepreload" href="v-2e2715314f/src/install.js">
-<link rel="modulepreload" href="v-2e2715314f/src/lesson.js">
-<link rel="modulepreload" href="v-2e2715314f/src/lines.js">
-<link rel="modulepreload" href="v-2e2715314f/src/main.js">
-<link rel="modulepreload" href="v-2e2715314f/src/maze.js">
-<link rel="modulepreload" href="v-2e2715314f/src/narration.js">
-<link rel="modulepreload" href="v-2e2715314f/src/pictures.js">
-<link rel="modulepreload" href="v-2e2715314f/src/progress.js">
-<link rel="modulepreload" href="v-2e2715314f/src/questions.js">
-<link rel="modulepreload" href="v-2e2715314f/src/sound.js">
-<script type="module" src="v-2e2715314f/src/main.js"></script>
+<link rel="stylesheet" href="v-68633734d1/styles.css">
+<link rel="modulepreload" href="v-68633734d1/src/boards.js">
+<link rel="modulepreload" href="v-68633734d1/src/config.js">
+<link rel="modulepreload" href="v-68633734d1/src/install.js">
+<link rel="modulepreload" href="v-68633734d1/src/lesson.js">
+<link rel="modulepreload" href="v-68633734d1/src/lines.js">
+<link rel="modulepreload" href="v-68633734d1/src/main.js">
+<link rel="modulepreload" href="v-68633734d1/src/maze.js">
+<link rel="modulepreload" href="v-68633734d1/src/narration.js">
+<link rel="modulepreload" href="v-68633734d1/src/pictures.js">
+<link rel="modulepreload" href="v-68633734d1/src/progress.js">
+<link rel="modulepreload" href="v-68633734d1/src/questions.js">
+<link rel="modulepreload" href="v-68633734d1/src/sound.js">
+<script type="module" src="v-68633734d1/src/main.js"></script>
 </head>
 <body>
 <main>
@@ -81,7 +81,18 @@
       <button class="op" type="button" data-ops="+"><b dir="ltr">+</b>חיבור</button>
       <button class="op" type="button" data-ops="-"><b dir="ltr">−</b>חיסור</button>
       <button class="op" type="button" data-ops="±"><b dir="ltr">+ −</b>שניהם</button>
+      <button class="op" type="button" data-ops="play"><b dir="ltr">1 2 3</b>משחקים</button>
+      <button id="toLessons" class="op" type="button"><b data-icon="lesson"></b>שיעורים</button>
     </div>
+  </section>
+
+  <section id="lessons" class="screen" hidden>
+    <header>
+      <button class="round" type="button" data-home aria-label="חזרה לבחירה"><span data-icon="home"></span></button>
+      <h2>איזה שיעור נלמד?</h2>
+      <button id="lessonsAgain" class="round" type="button" aria-label="להשמיע שוב"><span data-icon="speaker"></span></button>
+    </header>
+    <div id="lessonCards" class="opsChoice"></div>
   </section>
 
   <section id="lesson" class="screen" hidden>
