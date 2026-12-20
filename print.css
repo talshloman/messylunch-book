@@ -1,0 +1,19 @@
+/* The printed page of shapes: big, light dashes to draw over, no colour needed. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.5 Arial, sans-serif; color: #222; background: #fff; }
+main { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 28px; margin: 0 0 8px; }
+h2 { font-size: 22px; }
+.sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+figure { margin: 0; border: 1px solid #bbb; border-radius: 12px; padding: 8px; break-inside: avoid; }
+figcaption { text-align: center; font-size: 16px; }
+svg { display: block; width: 100%; height: auto; }
+.dash { fill: none; stroke: #9a9a9a; stroke-width: 2.2; stroke-dasharray: 4 4; stroke-linecap: round; stroke-linejoin: round; }
+.start { fill: #2f9e44; }
+text { fill: #fff; font: bold 5px Arial, sans-serif; text-anchor: middle; }
+a { color: #1c5fd6; }
+@media print {
+  .screen { display: none; }
+  main { padding: 0; }
+  .sheet { grid-template-columns: repeat(3, 1fr); }
+}
