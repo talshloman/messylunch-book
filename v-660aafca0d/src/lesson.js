@@ -1,6 +1,7 @@
 // Lessons: a short show in pictures and voice, then the child tries. Every lesson has
 // watch(stage, step, how): the show, scene by scene, and tries(stage, rng, choose, how).
 // `step(clip)` says a clip and waits; it is false once the child left.
+// `how.rounds`: how many questions, three unless said. A trick lesson has one sum for each of how.parts.
 // `choose({ answer, clip, options, look })` asks and resolves once it is right.
 //
 // The trick lessons: on the way through a ten (or the twenty), stop at it first.
@@ -9,7 +10,7 @@ import { CLAPPED, JOINED, KAMATZ, LESSON_EXAMPLES, SYLLABLES, VOWEL_IDS, VOWEL_L
 import { STEPS, numbersAround, shuffle, writtenSum } from './questions.js';
 import { picture } from './pictures.js';
 
-export { LESSONS, lessonOf, lessonToOffer } from './lessons-list.js';
+export { LESSONS, lessonOf } from './lessons-list.js';
 
 const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('still');
 const el = (tag, className, text) => {
@@ -143,7 +144,7 @@ const trick = (lesson) => ({
 });
 
 // ---- Friends of ten: how many more make ten ----
-function tenFrame(stage, n) {
+export function tenFrame(stage, n) {
   stage.replaceChildren();
   const frame = el('div', 'frame10');
   const cells = Array.from({ length: 10 }, () => frame.appendChild(el('span', 'cell')));
@@ -160,8 +161,8 @@ const friends = {
     let f = tenFrame(stage, 0);
     return scenes(step, [['friendsW1'], ['friendsW2', () => (f = tenFrame(stage, 3))], ['friendsW3', () => f.markEmpty()], ['friendsW4', () => f.fill()]]);
   },
-  async tries(stage, rng, choose) {
-    for (const n of shuffle(rng, [1, 2, 3, 4, 6, 7, 8, 9]).slice(0, 3)) {
+  async tries(stage, rng, choose, { rounds = 3 }) {
+    for (const n of shuffle(rng, [1, 2, 3, 4, 6, 7, 8, 9]).slice(0, rounds)) {
       const f = tenFrame(stage, n);
       f.markEmpty();
       if (!(await choose({ answer: 10 - n, clip: 'needten', options: optionsFor(rng, 10 - n, 9) }))) return false;
@@ -186,8 +187,8 @@ const glance = {
   async watch(stage, step) {
     return scenes(step, [['glanceW1', () => die(stage, 3)], ['glanceW2', () => die(stage, 4)], ['glanceW3', () => die(stage, 5)], ['glanceW4', () => stage.replaceChildren()]]);
   },
-  async tries(stage, rng, choose) {
-    for (const n of shuffle(rng, [2, 3, 4, 5, 6]).slice(0, 3)) {
+  async tries(stage, rng, choose, { rounds = 3 }) {
+    for (const n of shuffle(rng, [2, 3, 4, 5, 6]).slice(0, rounds)) {
       const d = die(stage, n);
       await wait(1600);
       d.classList.add('covered'); // seen for a moment: not counted
@@ -202,7 +203,7 @@ const glance = {
 };
 
 // ---- Tens and ones: bundles of ten sticks ----
-function sticks(stage, tens, ones, tied = true) {
+export function sticks(stage, tens, ones, tied = true) {
   stage.replaceChildren();
   const row = el('div', 'sticks');
   row.dir = 'ltr';
@@ -231,8 +232,8 @@ const tens = {
       ['tensW4', () => { sticks(stage, 2, 3); bigNumber(stage, 23); }],
     ]);
   },
-  async tries(stage, rng, choose) {
-    for (const t of shuffle(rng, [1, 2, 3, 4, 5]).slice(0, 3)) {
+  async tries(stage, rng, choose, { rounds = 3 }) {
+    for (const t of shuffle(rng, [1, 2, 3, 4, 5]).slice(0, rounds)) {
       const ones = 1 + Math.floor(rng() * 9);
       const n = t * 10 + ones;
       sticks(stage, t, ones);
@@ -269,10 +270,10 @@ const clap = {
       ['clapW4'],
     ]);
   },
-  async tries(stage, rng, choose) {
+  async tries(stage, rng, choose, { rounds = 3 }) {
     // One word of each count, so the answer is never the same three times.
     const byCount = [1, 2, 3].map((c) => shuffle(rng, Object.keys(SYLLABLES).filter((l) => SYLLABLES[l] === c && !'בג'.includes(l)))[0]);
-    for (const l of shuffle(rng, byCount)) {
+    for (const l of shuffle(rng, byCount).slice(0, rounds)) {
       const b = clapBoard(stage, l);
       if (!(await choose({ answer: SYLLABLES[l], clip: [`word${letterInfo(l).id}`, 'clapAsk'], options: [1, 2, 3], look: clapsLook }))) return false;
       b.clap(SYLLABLES[l]);
@@ -297,8 +298,8 @@ const sound = {
   async watch(stage, step) {
     return scenes(step, [['soundW1', () => letterBoard(stage, 'ש')], ['soundW2', () => letterBoard(stage, 'ש', 'ש')], ['soundW3', () => letterBoard(stage, 'מ')], ['soundW4', () => letterBoard(stage, 'מ', 'מ')]]);
   },
-  async tries(stage, rng, choose) {
-    for (const l of shuffle(rng, LONG.filter((x) => !'שמ'.includes(x))).slice(0, 3)) {
+  async tries(stage, rng, choose, { rounds = 3 }) {
+    for (const l of shuffle(rng, LONG.filter((x) => !'שמ'.includes(x))).slice(0, rounds)) {
       letterBoard(stage, l);
       const options = shuffle(rng, [l, ...shuffle(rng, LONG.filter((x) => x !== l)).slice(0, 2)]);
       if (!(await choose({ answer: l, clip: `first${letterInfo(l).id}`, options, letters: true }))) return false;
@@ -323,9 +324,9 @@ const kamatz = {
   async watch(stage, step) {
     return scenes(step, [['kamatzW1', () => vowelBoard(stage, 'מ')], ['kamatzW2', () => vowelBoard(stage, KAMATZ.מ)], ['kamatzW3'], ['kamatzW4', () => vowelBoard(stage, [KAMATZ.ב, KAMATZ.ל, KAMATZ.ש], true)]]);
   },
-  async tries(stage, rng, choose) {
+  async tries(stage, rng, choose, { rounds = 3 }) {
     const all = Object.keys(KAMATZ);
-    for (const l of shuffle(rng, all).slice(0, 3)) {
+    for (const l of shuffle(rng, all).slice(0, rounds)) {
       stage.replaceChildren();
       const options = shuffle(rng, [l, ...shuffle(rng, all.filter((x) => x !== l)).slice(0, 2)]);
       if (!(await choose({ answer: l, clip: [`kamatz${letterInfo(l).id}`, 'kamatzAsk'], options, look: (x) => KAMATZ[x], letters: true, shown: HEARD }))) return false;
@@ -345,10 +346,10 @@ const vowel = (id) => ({
     const s = (l) => syllable(id, l);
     return scenes(step, [[`${id}W1`, () => vowelBoard(stage, 'מ')], [`${id}W2`, () => vowelBoard(stage, s('מ'))], [`${id}W3`], [`${id}W4`, () => vowelBoard(stage, [s('ב'), s('ל'), s('ש')], true)]]);
   },
-  async tries(stage, rng, choose) {
+  async tries(stage, rng, choose, { rounds = 3 }) {
     const known = DIFFERENT.slice(0, DIFFERENT.indexOf(id) + 1);
     const letters = shuffle(rng, VOWEL_LETTERS);
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < rounds; round++) {
       const l = letters[round];
       stage.replaceChildren();
       const clip = [`${id}${letterInfo(l).id}`, 'kamatzAsk'];
@@ -371,7 +372,7 @@ const vowel = (id) => ({
 });
 
 // ---- Joining syllables into a word: two cards slide together, and the picture comes ----
-function joinBoard(stage, parts, { joined = false, pic, say } = {}) {
+export function joinBoard(stage, parts, { joined = false, pic, say } = {}) {
   stage.replaceChildren();
   const box = el('div', 'clapBox');
   const row = el('div', `syllables${joined ? ' together' : ''}`);
@@ -398,15 +399,15 @@ const join = {
       ['joinW4', () => joinBoard(stage, JOINED.י, { joined: true, pic: 'י' })],
     ]);
   },
-  async tries(stage, rng, choose, how) {
+  async tries(stage, rng, choose, { rounds = 3, say }) {
     const words = Object.keys(JOINED).filter((l) => !'גי'.includes(l));
-    for (const l of shuffle(rng, words).slice(0, 3)) {
+    for (const l of shuffle(rng, words).slice(0, rounds)) {
       const id = letterInfo(l).id;
-      joinBoard(stage, JOINED[l], { say: (i) => how.say?.(`join${id}${'ab'[i]}`) });
+      joinBoard(stage, JOINED[l], { say: (i) => say?.(`join${id}${'ab'[i]}`) });
       const options = shuffle(rng, [l, ...shuffle(rng, words.filter((x) => x !== l)).slice(0, 2)]);
       if (!(await choose({ answer: l, clip: 'joinAsk', options, look: (x) => picture(x), letters: true, pictures: true }))) return false;
       joinBoard(stage, JOINED[l], { joined: true, pic: l });
-      how.say?.(`word${id}`);
+      say?.(`word${id}`);
       await wait(1400);
     }
     return true;
@@ -414,7 +415,7 @@ const join = {
 };
 
 export const PLAYS = {
-  glance, friends, ten: trick({ id: 'ten', cross: 10, at: STEPS.math.findIndex((s) => s.cross === 10) }), twenty: trick({ id: 'twenty', cross: 20, at: STEPS.math.findIndex((s) => s.cross === 20) }), tens, clap, sound, kamatz,
+  glance, friends, ten: trick({ id: 'ten', cross: 10, at: STEPS.math.findLastIndex((s) => s.cross === 10) }), twenty: trick({ id: 'twenty', cross: 20, at: STEPS.math.findLastIndex((s) => s.cross === 20) }), tens, clap, sound, kamatz,
   ...Object.fromEntries(VOWEL_IDS.filter((v) => v !== 'kamatz').map((v) => [v, vowel(v)])),
   join,
 };

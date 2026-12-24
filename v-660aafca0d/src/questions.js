@@ -1,10 +1,10 @@
 // Makes the questions of a page. No screen, no sound: everything here can be tested alone.
-import { LETTERS, letterInfo } from './narration.js';
+import { JOINED, LETTERS, VOWEL_IDS, VOWEL_LETTERS, letterInfo, syllable } from './narration.js';
 import { MAZE_PAIRS, makeMaze } from './maze.js';
 import { SHAPES } from './shapes.js';
 
 // Questions on a page, by subject. A maze or a puzzle takes longer than a question.
-export const PAGES = { math: 5, letters: 5, lines: 4, eyes: 4, mazes: 3, puzzles: 2, race: 2 };
+export const PAGES = { math: 5, letters: 5, vowels: 5, pairs: 2, lines: 4, eyes: 4, mazes: 3, puzzles: 2, race: 2 };
 export const PAGE = PAGES.math;
 export const TOP_LEVEL = 10;
 
@@ -22,17 +22,22 @@ export const STEPS = {
     { level: 2, kind: 'sum', max: 10 },
     { level: 3, kind: 'take', max: 5 },
     { level: 3, kind: 'take', max: 10 },
+    { level: 3, kind: 'friends', max: 9, lesson: 'friends' }, // how many more make ten
     // Written sums: plus, minus or both, as the child chose (see OPS).
     { level: 4, kind: 'written', max: 5 },
     { level: 4, kind: 'written', max: 10 },
     { level: 5, kind: 'sequence', by: 1, max: 10 },
     { level: 5, kind: 'sequence', by: 1, max: 20 },
     { level: 6, kind: 'written', max: 20, cross: 0 }, // 12 + 5: the ten stays
-    { level: 6, kind: 'written', max: 20, cross: 10 }, // 8 + 5: through the ten, after its lesson
-    { level: 7, kind: 'written', max: 30, cross: 20 }, // 17 + 5: through the twenty, after its lesson
+    { level: 6, kind: 'friends', max: 9, lesson: 'friends' }, // again, right before it is needed
+    { level: 6, kind: 'written', max: 20, cross: 10, near: true, lesson: 'ten' }, // 9 + 5, 11 - 5: one or two to the ten
+    { level: 6, kind: 'written', max: 20, cross: 10, lesson: 'ten' }, // 8 + 5: through the ten
+    { level: 7, kind: 'written', max: 30, cross: 20, near: true, lesson: 'twenty' }, // 19 + 5, 21 - 5
+    { level: 7, kind: 'written', max: 30, cross: 20, lesson: 'twenty' }, // 17 + 5: through the twenty
     { level: 7, kind: 'written', max: 20, missing: true }, // 4 + ? = 9
     { level: 8, kind: 'sequence', by: 2, max: 20 },
     { level: 8, kind: 'sequence', by: 10, max: 100 },
+    { level: 9, kind: 'tensOnes', max: 59, lesson: 'tens' }, // sticks in bundles of ten
     { level: 9, kind: 'written', max: 50, by: 10 },
     { level: 9, kind: 'written', max: 100, by: 10 },
     { level: 10, kind: 'written', max: 50, twoDigit: true }, // tens and ones, no carrying
@@ -53,6 +58,7 @@ export const STEPS = {
     { level: 4, kind: 'matchPicture', groups: 5, many: 4 },
     { level: 5, kind: 'matchFinal', many: 3 },
     { level: 5, kind: 'matchFinal', many: 5 },
+    { level: 6, kind: 'blend', lesson: 'join' }, // two written syllables, and the picture they make
     { level: 6, kind: 'build', length: [2, 3], extra: 1 },
     { level: 6, kind: 'build', length: [3, 3], extra: 2 },
     { level: 7, kind: 'readWord', length: [2, 3], many: 3 },
@@ -63,6 +69,40 @@ export const STEPS = {
     { level: 9, kind: 'pictureWord', length: [2, 6], many: 4 },
     { level: 10, kind: 'build', length: [3, 6], extra: 3 },
     { level: 10, kind: 'readWord', length: [2, 6], many: 4 },
+  ],
+  // The letters room of the school: the hard letters again, and then the vowel signs, each
+  // right after its lesson. hearLetter: which letter was heard, all with one sign.
+  // hearVowel: which sign was heard, all under one letter. Patach sounds as kamatz: never apart.
+  vowels: [
+    { level: 6, kind: 'find', groups: 5, many: 4, close: true },
+    { level: 6, kind: 'matchFinal', many: 5 },
+    { level: 7, kind: 'hearLetter', vowels: ['kamatz'], lesson: 'kamatz' },
+    { level: 7, kind: 'hearLetter', vowels: ['patach'], lesson: 'patach' },
+    { level: 8, kind: 'hearLetter', vowels: ['hiriq'], lesson: 'hiriq' },
+    { level: 8, kind: 'hearVowel', vowels: ['kamatz', 'hiriq'], many: 2 },
+    { level: 8, kind: 'hearLetter', vowels: ['segol'], lesson: 'segol' },
+    { level: 8, kind: 'hearVowel', vowels: ['kamatz', 'hiriq', 'segol'] },
+    { level: 9, kind: 'hearLetter', vowels: ['holam'], lesson: 'holam' },
+    { level: 9, kind: 'hearVowel', vowels: ['kamatz', 'hiriq', 'segol', 'holam'] },
+    { level: 9, kind: 'hearLetter', vowels: ['shuruk'], lesson: 'shuruk' },
+    { level: 9, kind: 'hearVowel', vowels: ['kamatz', 'segol', 'holam', 'shuruk'] },
+    { level: 10, kind: 'hearLetter', vowels: VOWEL_IDS, many: 4 },
+    { level: 10, kind: 'hearVowel', vowels: VOWEL_IDS.filter((v) => v !== 'patach'), many: 4 },
+  ],
+  // Cards face down, for the school. The two cards of a pair are never the same picture: they
+  // are something to know. of: 'ten' 3 and 7, 'word' a word and its picture, 'sum' 2 + 3 and 5,
+  // 'sound' a written syllable and how it sounds.
+  pairs: [
+    { level: 6, kind: 'pairs', of: 'ten', count: 3 },
+    { level: 6, kind: 'pairs', of: 'word', count: 3, length: [2, 3] },
+    { level: 7, kind: 'pairs', of: 'word', count: 4, length: [2, 4] },
+    { level: 7, kind: 'pairs', of: 'sum', count: 4, most: 10 },
+    { level: 8, kind: 'pairs', of: 'ten', count: 4 },
+    { level: 8, kind: 'pairs', of: 'sound', count: 4, vowels: ['kamatz', 'hiriq', 'segol'] },
+    { level: 9, kind: 'pairs', of: 'word', count: 5, length: [3, 6] },
+    { level: 9, kind: 'pairs', of: 'sum', count: 5, most: 18, cross: 10 },
+    { level: 10, kind: 'pairs', of: 'sound', count: 6, vowels: VOWEL_IDS.filter((v) => v !== 'patach') },
+    { level: 10, kind: 'pairs', of: 'sum', count: 6, most: 18, cross: 10 },
   ],
   // A maze grows by a row or a column on every step.
   mazes: Array.from({ length: 20 }, (_, i) => ({ level: 1 + (i >> 1), kind: 'maze', cols: 3 + (i >> 1) + (i & 1), rows: 3 + (i >> 1) })),
@@ -99,16 +139,19 @@ export const STEPS = {
 
 // What each level holds, for the parents page. Mazes and puzzles are told by their size.
 export const LEVEL_NOTES = {
-  math: ['ספירה עד 10, והתאמה בין קבוצה למספר', 'איפה יש יותר, וכמה יש ביחד עד 10', 'כמה נשארו, עד 10', 'תרגילים כתובים עד 10',
-    'איזה מספר חסר בשורה, עד 20', 'תרגילים עד 20, גם דרך העשר (עם שיעור)', 'תרגילים עד 30 דרך העשרים (עם שיעור), ותרגיל עם מספר חסר',
-    'שורות בקפיצות של 2 ושל 10', 'עשרות שלמות, עד 100', 'מספרים דו-ספרתיים עד 99, בלי המרה'],
+  math: ['ספירה עד 10, והתאמה בין קבוצה למספר', 'איפה יש יותר, וכמה יש ביחד עד 10', 'כמה נשארו, וכמה חסר עד 10', 'תרגילים כתובים עד 10',
+    'איזה מספר חסר בשורה, עד 20', 'תרגילים עד 20, החברים של 10, ודרך העשר (עם שיעור)', 'תרגילים עד 30 דרך העשרים (עם שיעור), ותרגיל עם מספר חסר',
+    'שורות בקפיצות של 2 ושל 10', 'עשרות ואחדות (עם שיעור), ועשרות שלמות עד 100', 'מספרים דו-ספרתיים עד 99, בלי המרה'],
   race: ['לוח עד 10, קובייה עד 2', 'לוח עד 10, קובייה עד 2', 'לוח עד 10, קובייה עד 3', 'לוח עד 10, קובייה עד 3', 'לוח עד 10, קובייה עד 4',
     'לוח עד 20, קובייה עד 3', 'לוח עד 20, קובייה עד 4', 'לוח עד 20, קובייה עד 4', 'לוח עד 20, קובייה רגילה', 'לוח עד 20, קובייה רגילה'],
   lines: ['קו מלמעלה למטה וקו לרוחב', 'עיגול', 'פלוס', 'קווים באלכסון', 'איקס', 'ריבוע', 'משולש', 'מעוין', 'גלים ושיניים', 'ספירלה, וכל הצורות יחד'],
   eyes: ['איזה צל שייך לתמונה', 'מה שונה מהאחרים', 'תמונה שמסתתרת בין קווים של אחרות', 'צל, ומה שונה, עם יותר אפשרויות', 'מסתתרת בין ארבע, וצללים דומים',
     'מה שונה כשהתמונה הפוכה', 'זוכרים סדר של שתי תמונות', 'זוכרים סדר של שלוש', 'הפוכה בין שש, וסדר עם הסחות', 'מסתתרת בין שש, וסדר של ארבע'],
   letters: ['למצוא אות, ולחבר אותיות זהות', 'באיזו אות מתחילה מילה, ואות לתמונה', 'כל האותיות, גם אותיות שנראות דומה', 'התאמות עם ארבע אפשרויות',
-    'אותיות סופיות', 'בונים מילים קצרות', 'קוראים מילה ובוחרים תמונה', 'בונים מילים ארוכות', 'רואים תמונה ובוחרים את המילה', 'בנייה וקריאה של כל המילים'],
+    'אותיות סופיות', 'מחברים הברות, ובונים מילים קצרות', 'קוראים מילה ובוחרים תמונה', 'בונים מילים ארוכות', 'רואים תמונה ובוחרים את המילה', 'בנייה וקריאה של כל המילים'],
+  // These two are for the school only: their notes begin at level 6.
+  vowels: ['אותיות שנראות דומה, ואותיות סופיות', 'קמץ ופתח (עם שיעור)', 'חיריק וסגול, ומה ההבדל ביניהם', 'חולם ושורוק, ומה ההבדל ביניהם', 'כל סימני הניקוד יחד'],
+  pairs: ['3 זוגות: חברים של 10, מילה ותמונה', '4 זוגות: מילה ותמונה, תרגיל ותשובה עד 10', '4 זוגות: חברים של 10, הברה והצליל שלה', '5 זוגות: מילים ארוכות, תרגילים דרך העשר', '6 זוגות: הברות ותרגילים דרך העשר'],
 };
 
 // The order in which letters join.
@@ -179,6 +222,8 @@ export function fits(step, op, a, b, r) {
   if (op === '-' ? a - b !== r : a + b !== r) return false;
   if ([a, b, r].some((n) => n < 1 || n > step.max)) return false;
   if (step.by === 10) return [a, b, r].every((n) => n % 10 === 0);
+  // One or two to the ten: the easiest way through it.
+  if (step.near && (op === '+' ? a !== step.cross - 1 : a - step.cross > 2)) return false;
   if (step.cross === 10) return op === '+' ? a <= 9 && b <= 9 && r >= 11 : a >= 11 && b <= 9 && r <= 9;
   if (step.cross === 20) return op === '+' ? a >= 11 && a <= 19 && b <= 9 && r >= 21 : a >= 21 && b <= 9 && r >= 11 && r <= 19;
   const keepsTens = op === '+' ? (a % 10) + (b % 10) <= 9 : a % 10 >= b % 10;
@@ -212,9 +257,14 @@ export function writtenSum(rng, step, op, avoid = []) {
   let open = answers.filter((n) => !avoid.includes(n));
   if (!open.length) open = answers.filter((n) => n !== avoid.at(-1));
   const answer = pick(rng, open);
-  const [a, b, r] = pick(rng, table.get(answer));
+  const [a, b] = pick(rng, table.get(answer));
+  return sumOf(rng, step, op, a, b);
+}
+function sumOf(rng, step, op, a, b) {
+  const r = op === '-' ? a - b : a + b;
+  const answer = step.missing ? b : r;
   return {
-    kind: 'written', op, answer,
+    kind: 'written', op, answer, target: [op, a, b],
     line: step.missing ? [a, op, '?', '=', r] : [a, op, b, '=', '?'],
     parts: [a, b, r],
     options: numbersAround(rng, answer, step.max, step.by === 10 ? 10 : 1),
@@ -281,6 +331,38 @@ const MAKE = {
   pictureWord(rng, { pool, many }, l) {
     return { answer: l, options: shuffle(rng, lettersWith(rng, l, pool, many, 'picture')), say: ['pictureWord'] };
   },
+  friends(rng, { max }, more) {
+    return { answer: more, have: 10 - more, options: numbersAround(rng, more, max), say: ['needten'] };
+  },
+  tensOnes(rng, { max }, n) {
+    // Beside it: the same digits turned round (32 for 23), a ten more or less, one more or less.
+    const turned = (n % 10) * 10 + Math.floor(n / 10);
+    const fine = (v) => v !== n && v >= 11 && v <= max && v % 10;
+    const near = shuffle(rng, [n + 10, n - 10, n + 1, n - 1].filter(fine));
+    const others = [...new Set([...(fine(turned) ? [turned] : []), ...near])].slice(0, 2);
+    return { answer: n, options: [n, ...others].sort((a, b) => a - b), say: ['tensAsk'] };
+  },
+  // Two written parts of a word: the child reads them together. A tap says a part.
+  blend(rng, { many = 3 }, l) {
+    return { answer: l, parts: JOINED[l], options: shuffle(rng, lettersWith(rng, l, Object.keys(JOINED), many, 'picture')), say: ['joinAsk'] };
+  },
+  // `shown`: the line written on the page, when the clip itself would give the answer away.
+  hearLetter(rng, { many = 3 }, target) {
+    const [vowel, l] = target.split(':');
+    const options = shuffle(rng, [l, ...shuffle(rng, VOWEL_LETTERS.filter((o) => o !== l)).slice(0, many - 1)]);
+    return { answer: l, vowel, options, shown: HEARD, say: [`${vowel}${letterInfo(l).id}`, 'kamatzAsk'] };
+  },
+  hearVowel(rng, { vowels, many = 3 }, target) {
+    const [vowel, letter] = target.split(':');
+    const options = shuffle(rng, [vowel, ...shuffle(rng, vowels.filter((o) => o !== vowel)).slice(0, many - 1)]);
+    return { answer: vowel, letter, options, shown: HEARD, say: [`${vowel}${letterInfo(letter).id}`, 'kamatzAsk'] };
+  },
+  // Cards: `pair`: which two belong together. `face`: how it looks. `clip`: what it says, if it does.
+  // A written word, a sum and a written syllable say nothing: reading them is the work.
+  pairs(rng, step) {
+    const cards = PAIRS[step.of](rng, step).flatMap(([a, b], pair) => [{ pair, ...a }, { pair, ...b }]);
+    return { cards: shuffle(rng, cards), count: step.count, of: step.of, say: [`pairs${step.of[0].toUpperCase()}${step.of.slice(1)}`] };
+  },
   maze(rng, { cols, rows }, pair) {
     const [who, to] = MAZE_PAIRS[pair];
     return { answer: to, who, to, maze: makeMaze(cols, rows, rng), say: [`maze${pair + 1}`] };
@@ -319,6 +401,35 @@ const MAKE = {
   },
 };
 
+const HEARD = 'מה שמעתם?';
+const numberCard = (n) => ({ face: 'number', value: n, clip: `n${n}` });
+const PAIRS = {
+  ten: (rng, { count }) => shuffle(rng, [1, 2, 3, 4]).slice(0, count).map((a) => [numberCard(a), numberCard(10 - a)]),
+  word(rng, { count, length }) {
+    const pool = shuffle(rng, wordsOf(length));
+    return lettersWith(rng, pool[0], pool, count, 'picture').map((l) => {
+      const clip = `word${letterInfo(l).id}`;
+      return [{ face: 'word', value: wordOf(l), found: clip }, { face: 'picture', value: l, clip }];
+    });
+  },
+  sum(rng, { count, most, cross }) {
+    // Every answer once, or a sum would have two partners.
+    const step = { max: most, ...(cross && { cross }) };
+    const table = writtenTable(step, '+');
+    return shuffle(rng, [...table.keys()].filter((r) => r >= 3)).slice(0, count).map((r) => {
+      const [a, b] = pick(rng, table.get(r));
+      return [{ face: 'sum', value: `${a} + ${b}`, found: `n${r}` }, numberCard(r)];
+    });
+  },
+  sound(rng, { count, vowels }) {
+    const all = shuffle(rng, vowels.flatMap((v) => VOWEL_LETTERS.map((l) => [v, l]))).slice(0, count);
+    return all.map(([v, l]) => {
+      const clip = `${v}${letterInfo(l).id}`;
+      return [{ face: 'syllable', value: syllable(v, l), found: clip }, { face: 'sound', value: `${v}:${l}`, clip }];
+    });
+  },
+};
+
 // Where a hidden picture stands: round a middle, close enough to cross the lines of the
 // others, far enough that a finger can tell which one it means. Centres in a box of 100.
 function spot(rng, from, i, n) {
@@ -340,6 +451,10 @@ function targets(step) {
     case 'odd': return step.flip ? TURNS : WORDS;
     case 'shadow': case 'hidden': case 'memory': return WORDS;
     case 'matchFinal': return Object.keys(FINALS);
+    case 'pairs': return range(0, PAGES.pairs - 1); // which round: the cards are new every time
+    case 'blend': return Object.keys(JOINED);
+    case 'hearLetter': case 'hearVowel': return step.vowels.flatMap((v) => VOWEL_LETTERS.map((l) => `${v}:${l}`));
+    case 'tensOnes': return range(11, step.max).filter((n) => n % 10);
     case 'sequence': return range(step.by, step.max, step.by);
     case 'take': return range(1, step.max - 1);
     case 'sum': return range(2, step.max);
@@ -348,22 +463,82 @@ function targets(step) {
   }
 }
 
+// A step with the letters or words it draws from.
+function stepOf(subject, i) {
+  const step = { ...STEPS[subject][i] };
+  if (step.groups) step.pool = [...GROUPS.slice(0, step.groups).join('')];
+  if (step.length) step.pool = wordsOf(step.length);
+  return step;
+}
+
+// Is this a question the step can ask? Targets come back from storage, so nothing is trusted.
+export function canAsk(subject, i, target) {
+  const step = STEPS[subject]?.[i] && stepOf(subject, i);
+  if (!step) return false;
+  if (step.kind !== 'written') return targets(step).includes(target);
+  if (!Array.isArray(target) || target.length !== 3) return false;
+  const [op, a, b] = target;
+  return (op === '+' || op === '-') && Number.isInteger(a) && Number.isInteger(b) && fits(step, op, a, b, op === '-' ? a - b : a + b);
+}
+
+// The same question again, with other choices around it.
+export function askAgain(subject, i, target, rng = Math.random) {
+  const step = stepOf(subject, i);
+  const q = step.kind === 'written' ? sumOf(rng, step, ...target) : { kind: step.kind, target, ...MAKE[step.kind](rng, step, target) };
+  return { ...q, step: i };
+}
+
+// Puts questions that come back (`again`: [{ step, target }]) in a page, `most` of them.
+// Never first, and never beside a question with the same answer.
+export function mixIn(page, subject, again, most, rng = Math.random) {
+  const mixed = [...page];
+  const taken = new Set();
+  const free = [2, 4, 3, 1].filter((k) => k < page.length);
+  const isIn = (e) => mixed.findIndex((q) => q.step === e.step && String(q.target) === String(e.target));
+  for (const e of again) {
+    if (taken.size === most) break;
+    const there = isIn(e);
+    if (there >= 0) {
+      taken.add(there); // the page asks it anyway
+      continue;
+    }
+    const q = askAgain(subject, e.step, e.target, rng);
+    const clash = (o) => o && o.answer !== undefined && o.answer === q.answer;
+    const at = free.find((k) => !taken.has(k) && !clash(mixed[k - 1]) && !clash(mixed[k + 1]));
+    if (at === undefined) continue;
+    mixed[at] = q;
+    taken.add(at);
+  }
+  return mixed;
+}
+
+// 'hiriq:מ' and the like, in an order where no two neighbours share a part (0: the sign, 1: the letter).
+function apart(list, part) {
+  const left = [...list];
+  const out = [];
+  while (left.length) {
+    const last = out.at(-1)?.split(':')[part];
+    const i = left.findIndex((t) => t.split(':')[part] !== last);
+    out.push(...left.splice(Math.max(i, 0), 1));
+  }
+  return out;
+}
+
 // A page: every target appears once before any of them comes back, and never twice in a row.
 // `ops`: for written sums, '+', '-' or '±' (both, taking turns).
 export function makePage(subject, stepIndex, rng = Math.random, ops = '±') {
-  const step = { ...STEPS[subject][stepIndex] };
+  const step = stepOf(subject, stepIndex);
   if (step.kind === 'written') {
     const turns = ops === '±' ? shuffle(rng, ['+', '-']) : [ops];
     const page = [];
-    for (let i = 0; i < PAGES[subject]; i++) page.push(writtenSum(rng, step, turns[i % turns.length], page.map((q) => q.answer)));
+    for (let i = 0; i < PAGES[subject]; i++) page.push({ ...writtenSum(rng, step, turns[i % turns.length], page.map((q) => q.answer)), step: stepIndex });
     return page;
   }
-  if (step.groups) step.pool = [...GROUPS.slice(0, step.groups).join('')];
-  if (step.length) step.pool = wordsOf(step.length);
   const size = PAGES[subject];
   const list = [];
   while (list.length < size) {
-    const round = shuffle(rng, targets(step));
+    let round = shuffle(rng, targets(step));
+    if (step.kind.startsWith('hear')) round = apart(round, step.kind === 'hearVowel' ? 0 : 1);
     if (round[0] === list.at(-1)) round.push(round.shift());
     list.push(...round);
   }
@@ -373,7 +548,7 @@ export function makePage(subject, stepIndex, rng = Math.random, ops = '±') {
   for (const t of list.slice(0, size)) {
     let q;
     for (let tries = 0; tries < 20; tries++) {
-      q = { kind: step.kind, ...MAKE[step.kind](rng, step, t) };
+      q = { kind: step.kind, step: stepIndex, target: t, ...MAKE[step.kind](rng, step, t) };
       if (q.answer === undefined || q.answer !== page.at(-1)?.answer) break;
     }
     page.push(q);

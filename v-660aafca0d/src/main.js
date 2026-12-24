@@ -1,16 +1,17 @@
 // The screens, and the way between them: the town, a building, a room, and a page.
-import { CLIPS, hasNumber, letterInfo } from './narration.js';
-import { askBuild, askMaze, askPuzzle } from './boards.js';
+import { CLIPS, hasNumber, letterInfo, syllable } from './narration.js';
+import { askBuild, askMaze, askPairs, askPuzzle } from './boards.js';
 import { askHidden, askMemory } from './eyes.js';
 import { installButton, keepOffline } from './install.js';
-import { PLAYS } from './lesson.js';
-import { LESSONS, lessonOf, lessonToOffer, lessonsIn, starred } from './lessons-list.js';
+import { PLAYS, joinBoard, sticks, tenFrame } from './lesson.js';
+import { LESSONS, lessonOf, lessonsIn, starred } from './lessons-list.js';
 import { lines } from './lines.js';
 import { icon, messy, picture } from './pictures.js';
-import { PLACES, ROOMS, levelsOf, stepsOf } from './places.js';
-import { afterPage, fresh, load, nextSticker, save } from './progress.js';
-import { ALL_LETTERS, FINALS, LEVEL_NOTES, PAGES, STEPS, makePage } from './questions.js';
+import { PLACES, ROOMS, levelsOf, stepsOf, subjectOf } from './places.js';
+import { NEED, afterPage, fresh, load, nextSticker, save } from './progress.js';
+import { ALL_LETTERS, FINALS, LEVEL_NOTES, PAGES, STEPS, makePage, mixIn } from './questions.js';
 import { chime, hush, musicOn, prepare, say, setVolume, start } from './sound.js';
+import { PER_PAGE, due, isDue, lessonAsked, lessonSeen, note, today } from './review.js';
 import { askRace } from './race.js';
 import { askTrace } from './trace.js';
 
@@ -26,8 +27,13 @@ let pagesNow = 0; // pages since the game opened: after a few, a small break
 let visit = 0; // grows on every move, so late sounds and timers know they are late
 let ops = null; // '+', '-' or '±', as the child chose for this visit to written sums
 
-const subject = () => ROOMS[room].subject;
+const subject = () => subjectOf(place, room);
 const progress = () => state.places[place][room];
+const here = () => `${place}.${room}`; // the key of the room in state.review and state.lately
+const lessonHere = () => { // the lesson of the step being played, if it is taught in this building
+  const l = lessonOf(subject(), progress().step);
+  return l?.places.includes(place) ? l : null;
+};
 const levelNow = () => STEPS[subject()][progress().step].level;
 
 for (const el of document.querySelectorAll('[data-messy]')) el.innerHTML = messy();
@@ -152,12 +158,17 @@ function back() {
 }
 for (const b of document.querySelectorAll('[data-home]')) {
   // A lesson goes back where it was opened: the shelf, a page, or the parents page.
-  b.addEventListener('click', () => (b.closest('#lesson') && lessonNow ? lessonNow[1].back() : back()));
+  b.addEventListener('click', () => (b.closest('#lesson') && lessonNow && !lessonNow[1].warm ? lessonNow[1].back() : back()));
 }
 $('toPlay').addEventListener('click', async () => {
   const mine = ++visit;
   await say('play');
-  if (mine === visit) newPage();
+  if (mine !== visit) return;
+  // A lesson from an earlier day: one question from it first.
+  const last = state.lately[here()];
+  const lesson = last && isDue(last, today()) && LESSONS.find((l) => l.id === last.id);
+  if (lesson) runLesson(lesson, { warm: true, practice: true, parts: [pickOne(['+', '-'])], back: newPage });
+  else newPage();
 });
 $('toLessons').addEventListener('click', async () => {
   const mine = ++visit;
@@ -220,7 +231,11 @@ function newPage() {
   if (step.kind === 'written' && !ops) return askOps();
   show('page');
   page = makePage(subject(), progress().step, Math.random, ops ?? '±');
-  $('lessonAgain').hidden = !(subject() === 'math' && lessonOf(progress().step)?.places.includes(place));
+  // What was hard comes back among the new; not a sum of the kind the child did not choose.
+  const again = due(state.review[here()] ?? [], progress().step, today())
+    .filter(({ target }) => !Array.isArray(target) || !ops || ops === '±' || target[0] === ops);
+  page = mixIn(page, subject(), again, PER_PAGE);
+  $('lessonAgain').hidden = !lessonHere();
   at = 0;
   firstTry = 0;
   $('dots').replaceChildren(...page.map(() => document.createElement('li')));
@@ -230,17 +245,21 @@ function newPage() {
 // What is worth hearing once the answer is found.
 function facts(q) {
   if (q.kind === 'find' || q.kind === 'first') return [`letter${letterInfo(q.answer).id}`];
-  if (['readWord', 'pictureWord', 'build'].includes(q.kind)) return [`word${letterInfo(q.answer[0]).id}`];
+  if (q.kind === 'hearLetter' || q.kind === 'hearVowel') return [q.say[0]];
+  if (q.kind === 'pairs') return q.last ? [q.last] : q.cards.flatMap((c) => c.clip ?? c.found ?? []);
+  if (['readWord', 'pictureWord', 'build', 'blend'].includes(q.kind)) return [`word${letterInfo(q.answer[0]).id}`];
   if (['shadow', 'hidden'].includes(q.kind)) return [`word${letterInfo(q.answer).id}`];
   if (q.kind === 'race') return ['raceEnd'];
-  return ['count', 'sum', 'take', 'written', 'sequence'].includes(q.kind) && hasNumber(q.answer) ? [`n${q.answer}`] : [];
+  return ['count', 'sum', 'take', 'written', 'sequence', 'friends', 'tensOnes'].includes(q.kind) && hasNumber(q.answer) ? [`n${q.answer}`] : [];
 }
 // What a wrong choice was, said aloud: the child hears what was chosen (Montessori's
 // control of error), and finds the way alone.
 function whatItIs(q, value) {
   if (['find', 'first'].includes(q.kind)) return `letter${letterInfo(value).id}`;
-  if (['readWord', 'pictureWord', 'shadow'].includes(q.kind)) return `word${letterInfo(value).id}`;
-  if (['count', 'sum', 'take', 'written', 'sequence'].includes(q.kind) && hasNumber(Number(value))) return `n${value}`;
+  if (q.kind === 'hearLetter') return `${q.vowel}${letterInfo(value).id}`;
+  if (q.kind === 'hearVowel') return `${value}${letterInfo(q.letter).id}`;
+  if (['readWord', 'pictureWord', 'shadow', 'blend'].includes(q.kind)) return `word${letterInfo(value).id}`;
+  if (['count', 'sum', 'take', 'written', 'sequence', 'friends', 'tensOnes'].includes(q.kind) && hasNumber(Number(value))) return `n${value}`;
   return null;
 }
 function ask() {
@@ -249,7 +268,7 @@ function ask() {
   const q = page[at];
   [...$('dots').children].forEach((d, i) => (d.className = i < at ? 'past' : i === at ? 'now' : ''));
   // The written line is for the grown-up beside the child. The child hears it.
-  $('prompt').textContent = q.say.map((id) => CLIPS[id].text).join(' ');
+  $('prompt').textContent = q.shown ?? q.say.map((id) => CLIPS[id].text).join(' ');
   const stage = $('stage');
   stage.className = q.kind;
   stage.dataset.answer = q.answer ?? '';
@@ -264,6 +283,7 @@ function ask() {
   else if (q.kind === 'trace') askTrace(q, stage, game);
   else if (q.kind === 'hidden') askHidden(q, stage, game);
   else if (q.kind === 'race') askRace(q, stage, game);
+  else if (q.kind === 'pairs') askPairs(q, stage, game, () => mine === visit);
   else if (q.kind === 'memory') askMemory(q, stage, game, () => mine === visit);
   else (q.options ? askChoice : askLines)(q, stage);
   say(...q.say);
@@ -281,6 +301,10 @@ $('again').addEventListener('click', () => say(...page[at].say));
 async function right(q, mistakes) {
   const mine = ++visit;
   if (!mistakes) firstTry++;
+  if (NEED[subject()]) {
+    state.review[here()] = note(state.review[here()] ?? [], { step: q.step, target: q.missed ?? q.target }, !mistakes, today());
+    save(state);
+  }
   chime();
   $('dots').children[at].className = 'past';
   await Promise.all([say(...facts(q), `praise${1 + Math.floor(Math.random() * 4)}`), wait(1100)]);
@@ -363,6 +387,13 @@ function askChoice(q, stage) {
     b.addEventListener('click', () => say(`word${id}`));
     top.append(b);
   }
+  let frame = null;
+  if (q.kind === 'friends') {
+    frame = tenFrame(top, q.have);
+    frame.markEmpty();
+  }
+  if (q.kind === 'tensOnes') sticks(top, Math.floor(q.answer / 10), q.answer % 10);
+  if (q.kind === 'blend') joinBoard(top, q.parts, { say: (i) => say(`join${letterInfo(q.answer).id}${'ab'[i]}`) });
   if (top.children.length) stage.append(top);
 
   const row = document.createElement('div');
@@ -372,14 +403,16 @@ function askChoice(q, stage) {
   let over = false;
   const looks = (value) => {
     if (q.kind === 'more') return '';
-    if (q.kind === 'readWord' || q.kind === 'shadow') return picture(value);
+    if (['readWord', 'shadow', 'blend'].includes(q.kind)) return picture(value);
+    if (q.kind === 'hearLetter') return syllable(q.vowel, value);
+    if (q.kind === 'hearVowel') return syllable(value, q.letter);
     if (q.kind === 'odd') return picture(q.items[value].letter);
     if (q.kind === 'pictureWord') return thingName(value);
     return value;
   };
   const label = (value) => {
     if (q.kind === 'more') return `קבוצה של ${value}`;
-    if (q.kind === 'readWord') return 'תמונה';
+    if (q.kind === 'readWord' || q.kind === 'blend') return 'תמונה';
     if (q.kind === 'shadow') return 'צל';
     if (q.kind === 'odd') return `תמונה ${value + 1}`;
     return '';
@@ -395,6 +428,8 @@ function askChoice(q, stage) {
       if (value === q.answer) {
         over = true;
         b.classList.add('right');
+        frame?.fill();
+        if (q.kind === 'blend') joinBoard(top, q.parts, { joined: true });
         return right(q, mistakes);
       }
       // Help in three steps (Wood, Bruner and Ross): what was chosen and try again; one
@@ -451,6 +486,7 @@ function askLines(q, stage) {
     onPair(a, b) {
       if (a.dataset.value !== b.dataset.value) {
         mistakes++;
+        q.missed ??= byNumber ? Number(a.dataset.value) : a.dataset.value; // this one comes back
         say(mistakes === 1 ? 'almost' : 'lookAgain');
         if (mistakes > 1) {
           const open = board.querySelector('.right .item:not(:disabled)').dataset.value;
@@ -477,7 +513,7 @@ const REST_EVERY = 4;
 let offered = null;
 function finish() {
   const [first, last] = stepsOf(place, room);
-  state.places[place][room] = afterPage(progress(), firstTry, last, PAGES[subject()], first);
+  state.places[place][room] = afterPage(progress(), firstTry, last, PAGES[subject()], first, NEED[subject()]);
   const sticker = nextSticker(state.stickers);
   state.stickers.push(sticker);
   save(state);
@@ -491,12 +527,12 @@ function finish() {
   const rest = pagesNow % REST_EVERY === 0;
   $('rest').hidden = !rest;
   $('enough').hidden = !rest;
-  // After a good page in maths: a trick lesson the child has reached, if there is one not seen yet.
-  const lesson = subject() === 'math' && firstTry >= PAGES.math - 1 ? lessonToOffer(progress().step, state.lessons) : null;
-  offered = lesson?.places.includes(place) ? lesson : null;
+  // After a good page: the lesson of the step that comes now, if it was not seen yet.
+  const lesson = firstTry >= PAGES[subject()] - 1 ? lessonHere() : null;
+  offered = lesson && !state.lessons[lesson.id] ? lesson : null;
   $('offer').hidden = !offered;
   $('doneRow').hidden = !!offered;
-  say('pageDone', ...(offered ? [`offer${offered.id}`] : [onPaper && 'onPaper', rest ? 'moveBreak' : 'another'].filter(Boolean)));
+  say('pageDone', ...(offered ? [CLIPS[`offer${offered.id}`] ? `offer${offered.id}` : 'offerNew'] : [onPaper && 'onPaper', rest ? 'moveBreak' : 'another'].filter(Boolean)));
 }
 $('more').addEventListener('click', newPage);
 $('enough').addEventListener('click', () => {
@@ -524,12 +560,13 @@ async function runLesson(lesson, how) {
   $('lessonTitle').textContent = lesson.title;
   $('lessonNext').hidden = true;
   const ids = Object.keys(CLIPS).filter((id) => id.startsWith(lesson.id) || id.endsWith(lesson.id));
-  prepare([...ids, 'minusNow', 'yourTurn', 'take', 'moreDown', 'howMuch', 'needten', 'lessonDone', 'lessonDone2', 'almost', 'hint', 'lookAgain']);
+  prepare([...ids, 'minusNow', 'warm', 'yourTurn', 'take', 'moreDown', 'howMuch', 'needten', 'lessonDone', 'lessonDone2', 'almost', 'hint', 'lookAgain']);
   const step = async (clip) => {
     $('lessonSays').textContent = CLIPS[clip].text;
     const [said] = await Promise.all([say(clip), wait(1400)]);
     return said && alive();
   };
+  let slips = 0;
   // A question of a lesson: a row of answers; help comes as on a page.
   // `shown`: the line written for the grown-up, when the clip itself would give the answer away.
   const choose = ({ answer, clip, options, look = (v) => v, slip, letters, pictures, shown }) => new Promise((done) => {
@@ -551,6 +588,7 @@ async function runLesson(lesson, how) {
           return done(alive());
         }
         mistakes++;
+        slips++;
         b.classList.remove('wrong');
         void b.offsetWidth;
         b.classList.add('wrong');
@@ -571,6 +609,17 @@ async function runLesson(lesson, how) {
     say(...clips);
   });
 
+  if (how.warm) {
+    if (!(await step('warm'))) return;
+    if (!(await PLAYS[lesson.id].tries(stage, Math.random, choose, { ...how, rounds: 1, say }))) return;
+    const last = lessonAsked(state.lately[here()], !slips, today());
+    if (last) state.lately[here()] = last;
+    else delete state.lately[here()];
+    save(state);
+    await wait(900);
+    if (alive()) how.back();
+    return;
+  }
   if (!(await step(`${lesson.id}Intro`))) return;
   if (!(await PLAYS[lesson.id].watch(stage, step, how))) return;
   state.lessons[lesson.id] = true; // seen to the end: not offered again, and ticked
@@ -578,15 +627,17 @@ async function runLesson(lesson, how) {
   if (how.practice) {
     if (!(await step('yourTurn'))) return;
     if (!(await PLAYS[lesson.id].tries(stage, Math.random, choose, { ...how, say }))) return;
+    state.lately[here()] = lessonSeen(lesson.id, today());
+    save(state);
     await wait(900);
   }
   if (!(await step(lesson.trick ? 'lessonDone' : 'lessonDone2'))) return;
   $('lessonNext').hidden = false;
 }
 $('lessonNext').addEventListener('click', () => lessonNow?.[1].back());
-$('lessonReplay').addEventListener('click', () => lessonNow && runLesson(...lessonNow));
+$('lessonReplay').addEventListener('click', () => lessonNow && runLesson(lessonNow[0], { ...lessonNow[1], warm: false }));
 $('lessonAgain').addEventListener('click', () => {
-  const lesson = lessonOf(progress().step);
+  const lesson = lessonHere();
   if (lesson) runLesson(lesson, { practice: false, parts: opsParts(), back: () => { show('page'); ask(); } });
 });
 
@@ -636,7 +687,7 @@ gate.addEventListener('contextmenu', (e) => e.preventDefault());
 // What a level holds, in a few words for the parent.
 function levelNote(which, level) {
   const steps = STEPS[which].filter((s) => s.level === level);
-  if (LEVEL_NOTES[which]) return `רמה ${level}: ${LEVEL_NOTES[which][level - 1]}.`;
+  if (LEVEL_NOTES[which]) return `רמה ${level}: ${LEVEL_NOTES[which][level - STEPS[which][0].level]}.`;
   if (which === 'mazes') return `רמה ${level}: מבוך בגודל ${steps[0].cols}×${steps[0].rows}${steps.length > 1 ? ` עד ${steps.at(-1).cols}×${steps.at(-1).rows}` : ''}.`;
   const pieces = steps.map((s) => s.cols * s.rows);
   const [few, many] = [Math.min(...pieces), Math.max(...pieces)];
@@ -647,7 +698,7 @@ function levelNote(which, level) {
 function levelSets() {
   const world = state.world ?? 'gan';
   $('levelSets').replaceChildren(...PLACES[world].rooms.map((id) => {
-    const which = ROOMS[id].subject;
+    const which = subjectOf(world, id);
     const set = document.createElement('fieldset');
     const legend = document.createElement('legend');
     legend.textContent = `רמה ב${ROOMS[id].name}`;

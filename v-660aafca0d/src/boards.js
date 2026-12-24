@@ -1,4 +1,4 @@
-// The boards that are not a choice or two columns: building a word, a maze, a puzzle.
+// The boards that are not a choice or two columns: building a word, a maze, a puzzle, pairs.
 // Each gets its question, the stage, and `game`: { right(q, mistakes), say(...ids), chime() }.
 import { letterInfo } from './narration.js';
 import { canStep } from './maze.js';
@@ -253,4 +253,67 @@ export function askPuzzle(q, stage, game) {
     const p = e.target.closest('.piece');
     if (p && e.detail === 0) choose(chosen === p ? null : p);
   });
+}
+
+// ---- Pairs: cards face down; two that belong together stay open ----
+const SPEAKER = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 38h18l24-20v64L32 62H14z" fill="#2e5aac" stroke="#33264a" stroke-width="5" stroke-linejoin="round"/><path d="M68 36q12 14 0 28M80 24q22 26 0 52" fill="none" stroke="#33264a" stroke-width="6" stroke-linecap="round"/></svg>';
+const FACE = { picture: (v) => picture(v), sound: () => SPEAKER };
+const NAMED = { picture: (v) => letterInfo(v).word, sound: () => 'צליל' };
+export function askPairs(q, stage, game, alive) {
+  const table = el('div', 'pairsBoard');
+  table.dataset.count = q.cards.length;
+  const known = new Set(); // cards already seen: only a miss that could be remembered is a mistake
+  let open = [];
+  let left = q.count;
+  let mistakes = 0;
+  let timer = 0;
+  const close = () => {
+    clearTimeout(timer);
+    for (const c of open) turn(c, false);
+    open = [];
+  };
+  const turn = (c, up) => {
+    const { face, value } = c.card;
+    c.b.classList.toggle('up', up);
+    c.b.innerHTML = up ? FACE[face]?.(value) ?? `<span dir="${face === 'sum' ? 'ltr' : 'auto'}">${value}</span>` : '';
+    c.b.setAttribute('aria-label', up ? String(NAMED[face]?.(value) ?? value) : 'קלף סגור');
+  };
+  const cards = q.cards.map((card, i) => {
+    const b = button(`flip ${card.face}`, '');
+    b.dataset.pair = card.pair;
+    const c = { b, card, i };
+    turn(c, false);
+    b.addEventListener('click', () => {
+      if (c.done || open.includes(c)) return card.clip && game.say(card.clip); // open: it says itself again
+      if (open.length === 2) close(); // no need to wait for the last two to turn back
+      turn(c, true);
+      open.push(c);
+      if (open.length === 1) {
+        known.add(i);
+        if (card.clip) game.say(card.clip);
+        return;
+      }
+      const [first] = open;
+      if (first.card.pair === card.pair) {
+        for (const o of open) { o.done = true; o.b.classList.add('found'); }
+        open = [];
+        left--;
+        const says = [first.card, card].find((x) => x.found)?.found ?? card.clip;
+        if (!left) {
+          game.right({ ...q, last: says }, mistakes > q.count ? mistakes : 0); // some are part of the game
+          return;
+        }
+        game.chime();
+        if (says) game.say(says);
+        return;
+      }
+      if (cards.some((o) => o !== first && o.card.pair === first.card.pair && known.has(o.i))) mistakes++;
+      known.add(i);
+      if (card.clip) game.say(card.clip);
+      timer = setTimeout(() => alive() && close(), 1700);
+    });
+    return c;
+  });
+  table.append(...cards.map((c) => c.b));
+  stage.append(table);
 }

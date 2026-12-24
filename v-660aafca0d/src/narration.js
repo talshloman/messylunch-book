@@ -144,7 +144,7 @@ function vowelClips() {
 
 export const CLIPS = {
   welcome: calm('ברוכים הבאים למשחקים עם חשבון, אותיות, מבוכים ופאזלים.'),
-  townHello: calm('ברוכים הבאים לעיירה של מסי!'),
+  townHello: calm('ברוכים הבאים לעיירה של בלגן!'),
   gan: calm('הגן.'),
   school: calm('בית הספר.'),
   words: calm('מילים.'),
@@ -155,6 +155,11 @@ export const CLIPS = {
   raceRoll: calm('עכשיו לוחצים על הקובייה.'),
   raceNext: calm('קופצים רק למשבצת הבאה.'),
   raceEnd: teacher('הגעתם לסוף המרוץ!'),
+  pairs: calm('משחק הזיכרון.'),
+  pairsTen: calm('מצאו שני מספרים שביחד הם עשר.'),
+  pairsWord: calm('מצאו מילה, ואת התמונה שלה.'),
+  pairsSum: calm('מצאו תרגיל, ואת התשובה שלו.'),
+  pairsSound: calm('מצאו מה כתוב, ואיך זה נשמע.'),
   roomAsk: calm('משחקים או שיעורים?'),
   choose: calm('במה נשחק היום?'),
   math: calm('חשבון.'),
@@ -238,7 +243,9 @@ function lessonClips() {
   const clips = {
     offerten: teacher('כל הכבוד! רוצים ללמוד טריק לתרגילים שעוברים את העשר?'),
     offertwenty: teacher('כל הכבוד! רוצים ללמוד תרגילים עד שלושים?'),
+    offerNew: teacher('כל הכבוד! רוצים ללמוד משהו חדש?'),
     minusNow: calm('ועכשיו חיסור.'),
+    warm: calm('זוכרים את השיעור? שאלה אחת, ואז משחקים.'),
     yourTurn: teacher('עכשיו תורכם!'),
     moreDown: calm('כמה עוד צריך להוריד?'),
     lessonDone: teacher('מעולה! עכשיו אתם יודעים את הטריק.'),

@@ -4,12 +4,12 @@ import { STEPS } from './questions.js';
 
 export const PLACES = {
   gan: { name: 'הגן', levels: [1, 5], rooms: ['math', 'race', 'letters', 'lines', 'eyes', 'mazes', 'puzzles'] },
-  school: { name: 'בית הספר', levels: [6, 10], rooms: ['math', 'race', 'letters', 'words', 'mazes', 'puzzles'] },
+  school: { name: 'בית הספר', levels: [6, 10], rooms: ['math', 'race', 'letters', 'words', 'pairs', 'mazes', 'puzzles'] },
 };
 
 // subject: the ladder in STEPS. levels: where a room keeps other levels than its building.
-// In the school, letters go over the hard letters again (and the vowel lessons), and words
-// are the word levels of the letters ladder.
+// subjects: where a building plays another ladder in the room: in the school, letters are the
+// hard letters again and then the vowel signs. Words are the word levels of the letters ladder.
 // art: its drawing in index.html. tint: the colour of its walls. talk: a question for a
 // grown-up to ask beside the child, written, never said: it is for the grown-up.
 export const ROOMS = {
@@ -17,10 +17,12 @@ export const ROOMS = {
     talk: ['כמה כפות יש על השולחן? בואו נספור יחד.', 'מה יש לנו בבית שיש ממנו בדיוק חמישה?', 'אם יש שלושה תפוחים ומוסיפים עוד אחד, כמה יהיו?'] },
   race: { subject: 'race', name: 'מרוץ המספרים', art: 'raceArt', tint: '#fdf0c4',
     talk: ['בואו נשחק את המרוץ גם על דף: מציירים עשר משבצות, וכל אחד אומר את המספר שהוא קופץ אליו.', 'איזה מספר גדול יותר, שש או תשע? איך ידעת?', 'כמה קפיצות צריך משלוש עד שבע?'] },
-  letters: { subject: 'letters', name: 'אותיות', art: 'blocks', tint: '#fff1c2', levels: { school: [3, 5] },
+  letters: { subject: 'letters', name: 'אותיות', art: 'blocks', tint: '#fff1c2', subjects: { school: 'vowels' },
     talk: ['באיזו אות מתחיל השם שלך?', 'בואו נמצא בבית משהו שמתחיל בצליל ששש.', 'איזו אות ראית היום?'] },
   words: { subject: 'letters', name: 'מילים', art: 'wordsArt', tint: '#e5f3dc',
     talk: ['איזו מילה קראת היום? אפשר לקרוא לי אותה שוב?', 'בואו נמצא מילה כתובה ברחוב או על קופסה בבית.', 'מי מכיר מילה ארוכה במיוחד?'] },
+  pairs: { subject: 'pairs', name: 'משחק הזיכרון', art: 'pairsArt', tint: '#dff3ee',
+    talk: ['איך זכרת איפה הקלף?', 'שלוש ושבע הם חברים של עשר. מי החבר של שש?', 'בואו נכין בבית קלפים: מילה על קלף אחד, וציור על השני.'] },
   lines: { subject: 'lines', name: 'קווים', art: 'linesArt', tint: '#e8f0fb', levels: { gan: [1, 10] },
     talk: ['בואו נצייר את הצורה הזאת גם על דף, בעיפרון.', 'איפה בבית יש עיגול? ואיפה יש ריבוע?', 'בואו נצייר איש, עם ראש, ידיים ורגליים.'] },
   eyes: { subject: 'eyes', name: 'עיניים חדות', art: 'eyesArt', tint: '#efe3fb', levels: { gan: [1, 10] },
@@ -31,12 +33,13 @@ export const ROOMS = {
     talk: ['באיזה חלק התחלת, ולמה?', 'איך ידעת שהחלק הזה הולך כאן?', 'מה הייתה התמונה בפאזל?'] },
 };
 
+export const subjectOf = (place, room) => ROOMS[room].subjects?.[place] ?? ROOMS[room].subject;
 export const levelsOf = (place, room) => ROOMS[room].levels?.[place] ?? PLACES[place].levels;
 
 // The first and last step of a room in a building.
 export function stepsOf(place, room) {
   const [lo, hi] = levelsOf(place, room);
-  const steps = STEPS[ROOMS[room].subject];
+  const steps = STEPS[subjectOf(place, room)];
   return [steps.findIndex((s) => s.level >= lo), steps.findLastIndex((s) => s.level <= hi)];
 }
 
